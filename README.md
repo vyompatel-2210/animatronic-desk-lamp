@@ -2,6 +2,10 @@
 
 I designed and programmed a sound-reactive cardboard desk lamp with four servo-driven joints and expressive OLED eyes. Three Arduino boards communicate over I²C to coordinate motion, eye animations, and sound. I built a browser dashboard to adjust each joint, trigger gestures, and view the live ESP32 camera feed.
 
+![Full cardboard lamp with smiling OLED eyes alongside a close-up of its open-eye expression](docs/lamp-demo.png)
+
+*AI-edited presentation of two prototype photos. The full view shows the articulated arm and electronics base. The close-up shows the camera, ultrasonic sensor, and OLED face.*
+
 ## Firmware
 
 | Sketch | Board | Role |
