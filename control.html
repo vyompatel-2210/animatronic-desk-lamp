@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lamp control</title>
+<style>
+:root{--bg:#fff;--fg:#1c1c1a;--mut:#6b6a66;--bd:#d6d4cc;--neu:#f1efe8;--acc:#185fa5;--accbg:#e6f1fb;--ok:#3b6d11;--bad:#a32d2d}
+@media (prefers-color-scheme:dark){:root{--bg:#1c1c1a;--fg:#f1efe8;--mut:#b4b2a9;--bd:#444441;--neu:#2c2c2a;--acc:#85b7eb;--accbg:#0c447c;--ok:#97c459;--bad:#f09595}}
+body{margin:0;padding:16px;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif;max-width:720px;margin-inline:auto}
+h1{font-size:20px;font-weight:500;margin:0 0 4px}h2{font-size:14px;font-weight:500;color:var(--mut);margin:18px 0 6px}
+.row{display:flex;align-items:center;gap:12px;margin:8px 0}.row label{width:112px;font-size:14px;color:var(--mut)}
+.row input{flex:1;height:32px}.row span{width:48px;text-align:right;font-weight:500}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;padding:10px 14px;border:0.5px solid var(--bd);border-radius:8px;background:var(--neu);color:var(--fg);cursor:pointer}
+button:active{transform:scale(0.97)}button.pri{background:var(--accbg);color:var(--acc);border-color:var(--acc)}
+#st{font-size:13px;color:var(--mut)}svg{width:100%;height:auto;background:var(--neu);border-radius:12px}
+</style></head><body>
+<h1>Lamp control</h1><div id="st">connecting...</div>
+<section><h2>Camera</h2>
+<form id="cameraForm"><label>Stream URL <input id="cameraUrl" type="url" required value="http://192.168.1.50:81/stream" style="width:min(70%,330px)"></label>
+<button>Start camera</button><button type="button" id="stopCamera">Stop</button></form>
+<p id="cameraStatus" role="status"></p><img id="cameraView" hidden alt="Live lamp camera" style="max-width:100%;height:auto"></section>
+<script>
+const view=document.getElementById('cameraView'), url=document.getElementById('cameraUrl'), note=document.getElementById('cameraStatus');
+url.value=localStorage.getItem('lampCameraURL') || url.value;
+document.getElementById('cameraForm').onsubmit=event=>{
+ event.preventDefault();
+ const address=new URL(url.value);
+ if(!['http:','https:'].includes(address.protocol)){note.textContent='Enter the HTTP stream URL from the camera.';return;}
+ localStorage.setItem('lampCameraURL',address.href);
+ view.hidden=false;view.src=address.href;note.textContent='If the picture stays blank, check the stream address and Wi-Fi.';
+};
+view.onerror=()=>{view.hidden=true;note.textContent='Stream unavailable. Check the ESP32-CAM address, then click Start camera.';};
+document.getElementById('stopCamera').onclick=()=>{view.hidden=true;view.removeAttribute('src');note.textContent='Camera stopped.';};
+</script>
+<svg viewBox="0 0 680 330" aria-label="Lamp arm preview">
+<rect x="100" y="290" width="200" height="35" rx="6" fill="none" stroke="var(--bd)"/>
+<rect x="185" y="270" width="30" height="20" rx="3" fill="none" stroke="var(--bd)"/>
+<line id="a1" x1="200" y1="270" x2="256" y2="173" stroke="var(--mut)" stroke-width="9" stroke-linecap="round"/>
+<line id="a2" x1="256" y1="173" x2="338" y2="119" stroke="var(--mut)" stroke-width="9" stroke-linecap="round"/>
+<g id="hd"><rect x="0" y="-30" width="90" height="60" rx="6" fill="var(--accbg)" stroke="var(--acc)"/><rect x="84" y="-26" width="6" height="52" fill="var(--acc)"/></g>
+</svg>
+<h2>Pose (sliders move the real lamp)</h2>
+<div class="row"><label for="p0">Pan</label><input type="range" id="p0" min="30" max="150" value="90"><span id="v0">90</span></div>
+<div class="row"><label for="p1">Shoulder</label><input type="range" id="p1" min="40" max="140" value="90"><span id="v1">90</span></div>
+<div class="row"><label for="p2">Elbow</label><input type="range" id="p2" min="40" max="150" value="90"><span id="v2">90</span></div>
+<div class="row"><label for="p3">Wrist</label><input type="range" id="p3" min="40" max="140" value="90"><span id="v3">90</span></div>
+<h2>Gestures</h2><div class="btns" id="g"></div>
+<h2>Emotions</h2><div class="btns" id="e"></div>
+<h2>Sounds</h2><div class="btns" id="s"></div>
+<h2>Control</h2><div class="btns"><button class="pri" id="rel">Arise</button><button onclick="send('ARM')">Re-arm sound trigger</button></div>
+<script>
+const $=id=>document.getElementById(id),rad=a=>a*Math.PI/180;
+function status(ok){$('st').textContent=ok?'connected: commands go to the lamp (manual control)':'not connected: is the bridge script running?';$('st').style.color=ok?'var(--ok)':'var(--bad)'}
+function send(l){fetch('/cmd',{method:'POST',body:l}).then(r=>status(r.ok)).catch(()=>status(false))}
+function draw(){const s=+$('p1').value,e=+$('p2').value,w=+$('p3').value,th=30+(s-90),al=th+26.7-(e-90);
+const ex=200+112*Math.sin(rad(th)),ey=270-112*Math.cos(rad(th)),wx=ex+98*Math.sin(rad(al)),wy=ey-98*Math.cos(rad(al)),p=(al-90)+33.3+(w-90);
+$('a1').setAttribute('x2',ex);$('a1').setAttribute('y2',ey);$('a2').setAttribute('x1',ex);$('a2').setAttribute('y1',ey);$('a2').setAttribute('x2',wx);$('a2').setAttribute('y2',wy);
+$('hd').setAttribute('transform','translate('+wx+','+wy+') rotate('+p+')')}
+let last=0,timer=null;
+function pose(){for(let i=0;i<4;i++)$('v'+i).textContent=$('p'+i).value;draw();
+const go=()=>{last=Date.now();send('M,'+[0,1,2,3].map(i=>$('p'+i).value).join(','))};
+clearTimeout(timer);if(Date.now()-last>70)go();else timer=setTimeout(go,70)}
+[0,1,2,3].forEach(i=>$('p'+i).oninput=pose);
+function mk(box,items,fn){items.forEach(it=>{const b=document.createElement('button');b.textContent=it[0];b.onclick=()=>fn(it[1]);$(box).appendChild(b)})}
+mk('g',[['Home','HOME'],['Nod','NOD'],['Shake','SHAKE'],['Wiggle','WIGGLE'],['Flinch','FLINCH'],['Hide','HIDE'],['Peek','PEEK'],['Sleep','SLEEP']],n=>{send('G,'+n);if(n==='HOME')[0,1,2,3].forEach(i=>{$('p'+i).value=90;$('v'+i).textContent=90});draw()});
+mk('e',[['Idle',0],['Curious',1],['Excited',2],['Shy',3],['Startled',4],['Happy',5],['Sleepy',6]],n=>send('E,'+n));
+mk('s',[['Chirp',1],['Greet',2],['Gasp',3],['Sad',4],['Happy',5],['Yawn',6],['Hmm',7],['Custom clip',9]],n=>send('S,'+n));
+$('rel').onclick=()=>send('ARISE');draw();$('st').textContent='Waiting for first command';
+</script></body></html>
+
