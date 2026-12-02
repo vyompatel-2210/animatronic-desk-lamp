@@ -4,7 +4,6 @@ I designed and programmed a sound-reactive cardboard desk lamp with four servo-d
 
 ![Full cardboard lamp with smiling OLED eyes alongside a close-up of its open-eye expression](docs/lamp-demo.png)
 
-*AI-edited presentation of two prototype photos. The full view shows the articulated arm and electronics base. The close-up shows the camera, ultrasonic sensor, and OLED face.*
 
 ## Firmware
 
